@@ -39,7 +39,7 @@ def check_validity_domain(a, b, N, ts, vs):
         lo, hi = CALIB_RANGE[name]
         if val < lo - _RANGE_TOL or val > hi + _RANGE_TOL:
             msgs.append(f"{name} = {val:.2f} {unit} is outside the calibrated range "
-                        f"[{lo}, {hi}] {unit} (extrapolation, not validated)")
+                        f"[{lo}, {hi}] {unit} (extrapolation)")
     return msgs
 
 
