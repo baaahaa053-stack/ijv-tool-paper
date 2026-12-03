@@ -218,10 +218,10 @@ class ThermalModel:
         Ar   = max(Ar, 1e-12)
         lnAr = np.log(Ar)
 
-        k_tnfo = -14.08 + 5.68 * lnAr - 0.37 * lnAr**2 + 0.15 * Zr
-        k_tom  = -12.84 + 3.66 * lnAr - 0.19 * lnAr**2 - 4.09 * Zr
-        k_tpo  =   8.82 + 0.62 * lnAr - 0.04 * lnAr**2 - 0.2  * Zr
-        k_tme  =  14.86 - 0.15 * lnAr + 0.01 * lnAr**2 - 5.94 * Zr
+        k_tnfo = -14.07949 + 5.68132*lnAr - 0.36571*lnAr**2 + 0.14997*Zr
+        k_tom  = -12.83917 + 3.66361*lnAr - 0.18571*lnAr**2 - 4.09037*Zr
+        k_tpo  =   8.81833 + 0.61926*lnAr - 0.03786*lnAr**2 - 0.19548*Zr
+        k_tme  =  14.85882 - 0.1454 *lnAr + 0.00652*lnAr**2 - 5.94176*Zr
 
         d_f   = max(abs(tf  - tnf),     eps)
         d_ts  = max(abs(tf  - self.ts), eps)
