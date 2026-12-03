@@ -46,7 +46,9 @@ streamlit run app.py
 
 ## 有效范围与外推
 
-经验关联式依据 75 个 CFD 工况标定，有效范围为：送风温度 15–19 °C、送风速度 1.6–2.8 m/s、人员密度 1.28–2.4 persons/m²（5 m × 5 m × 3.6 m 房间）。输入超出该范围时，软件默认阻止计算并给出警告；勾选 "Allow extrapolation outside the validated range" 后才会计算，结果标注为未验证。非正的几何尺寸、人数、送风速度和送风口面积会在求解前被拒绝。
+经验关联式依据 75 个 CFD 工况标定，有效范围为：送风温度 15–19 °C、送风速度 1.6–2.8 m/s、人员密度 1.28–2.4 persons/m²（5 m × 5 m × 3.6 m 房间）。输入超出该范围时，软件默认阻止计算并给出警告；勾选 "Allow extrapolation outside the validated range" 后才会计算，结果标注为外推。非正的几何尺寸、人数、送风速度和送风口面积会在求解前被拒绝。
+
+PD 采用 Fanger 吹风感模型。四区模型只给出各区平均温度，无法预测局部风速和湍流强度，因此 U 固定为 0.3 m/s、Tu 固定为 10%，且 U 不随送风速度变化。该模型适用于局部空气温度 20–26 °C；当工作区温度 t_oz 超出此范围时，PD 被标记为外推：单工况结果中给出提示（无论工况是否合格），批量结果表中增加 "PD extrapolated" 列，Draft PD 热图中以灰色标出。
 
 求解结果仅在以下条件同时满足时被接受：fsolve 返回成功、十个方程的最大残差小于 10⁻³ W、各节点温度物理合理（t_e > t_s，且在 t_s − 1 °C 至 50 °C 之间）。默认初值失败时，求解器会依次改用备用初值。
 
@@ -68,6 +70,9 @@ robustness_check.py    # 求解器稳健性检验脚本
 tests/                 # 自动化回归测试（pytest）
 requirements.txt       # Python 依赖（固定版本）
 requirements-dev.txt   # 测试依赖
+.devcontainer/         # 开发容器配置
+.github/workflows/     # GitHub Actions（自动测试与部署）
+LICENSE                # MIT 许可证
 ```
 
 ## 测试
@@ -77,7 +82,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest tests/ -v
 ```
 
-每次 push 和 pull request 时,GitHub Actions 会在 Python 3.10 和 3.11 下自动运行测试。测试涵盖热模型、PMV/PPD、PD 和 E。其中 PMV/PPD 与 pythermalcomfort(ISO 7730)的对照测试需要 pythermalcomfort 4.8.0,该版本要求 Python ≥ 3.11,因此仅在 Python 3.11 下运行,在 3.10 下自动跳过。
+每次 push 和 pull request 时，GitHub Actions 会在 Python 3.10 和 3.11 下自动运行测试。测试涵盖热模型、PMV/PPD、PD 和 E。其中 PMV/PPD 与 pythermalcomfort（ISO 7730）的对照测试需要 pythermalcomfort 4.8.0，该版本要求 Python ≥ 3.11，因此仅在 Python 3.11 下运行，在 3.10 下自动跳过。
 
 ## 作为 Python 模块调用（无界面）
 
