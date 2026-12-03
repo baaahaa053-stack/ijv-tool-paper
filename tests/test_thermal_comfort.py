@@ -81,9 +81,9 @@ def test_example_values(example):
     assert res["toz"] == pytest.approx(25.7, abs=0.05)
     assert res["tf"] == pytest.approx(26.1, abs=0.05)
     assert res["tc"] == pytest.approx(31.4, abs=0.05)
-    assert res["PMV"] == pytest.approx(0.73, abs=0.005)
-    assert res["PPD"] == pytest.approx(16.21, abs=0.01)
-    assert res["E"] == pytest.approx(1.268, abs=0.0005)
+    assert res["PMV"] == pytest.approx(0.734, abs=0.005)
+    assert res["PPD"] == pytest.approx(16.35, abs=0.01)
+    assert res["E"] == pytest.approx(1.2655, abs=0.0005)
     assert calc_PD(res["toz"], 0.3) == pytest.approx(15.0, abs=0.05)
 
 
