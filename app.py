@@ -336,6 +336,9 @@ with col_out:
             if not (abs(pmv_v) <= PMV_LIM):
                 fails.append(f"PMV = {pmv_v:.2f}  ∉  [−{PMV_LIM:g}, {PMV_LIM:g}]")
             banner('warning', "⚠️  Criteria not met:  " + "   ·   ".join(fails))
+            if pd_ext:
+                banner('warning', f"PD is extrapolated (t<sub>oz</sub> = {toz_v:.1f} °C, "
+                                  f"outside the draft-model range {PD_VALID_RANGE[0]:g}–{PD_VALID_RANGE[1]:g} °C).")
 
         st.markdown(f"**{pmv_label(pmv_v)}**"
                     f"&nbsp;&nbsp;&nbsp;ACH = **{ach_v:.1f} h⁻¹**")
@@ -361,7 +364,7 @@ with col_out:
         kpi(k1, "Occ. Zone Temp", toz_v, " °C", (TOZ_LO, TOZ_HI), dec=1)
         kpi(k2, "PMV",            pmv_v, "",     (-PMV_LIM, PMV_LIM))
         kpi(k3, "PPD",            ppd_v, " %",   dec=1)
-        kpi(k4, "Draft PD",       pd_v,  " %",   (0, PD_LIM), dec=1)
+        kpi(k4, "Draft PD (extrapolated)" if pd_ext else "Draft PD", pd_v, " %", (0, PD_LIM), dec=1)
         kpi(k5, "Air-temp. utilization E", e_v, "", dec=3)
         st.caption(f"Computed in {runtime_s * 1000:.0f} ms.")
         st.markdown("")
@@ -629,17 +632,19 @@ with col_out:
                    f"(mean {1000 * t_batch / n_run:.0f} ms/case); "
                    f"non-converged: {n_fail}; max residual {df['res_norm'].max():.1e} W.")
 
+        n_pd_ext_all = int(df['PD_extrapolated'].sum())
+        if n_pd_ext_all:
+            st.caption(f"⚠ PD is extrapolated in {n_pd_ext_all} of {n_run} cases "
+                       f"(t_oz outside the draft-model range "
+                       f"{PD_VALID_RANGE[0]:g}–{PD_VALID_RANGE[1]:g} °C); "
+                       "see column “PD extrapolated” and the grey cells in the Draft PD heatmap.")
+
         if len(df_q):
             disp = df_q[['ts', 'vs', 'toz', 'PMV', 'PPD', 'PD', 'PD_extrapolated', 'E', 'extrapolated']]
             disp = disp.round({'ts': 1, 'vs': 2, 'toz': 1, 'PMV': 2, 'PPD': 1, 'PD': 1, 'E': 3})
             disp_show = disp.rename(columns=COLMAP)
             st.dataframe(disp_show, use_container_width=True, hide_index=True,
                          column_config=colcfg(disp_show))
-            n_pd_ext = int(df_q['PD_extrapolated'].sum())
-            if n_pd_ext:
-                st.caption(f"⚠ {n_pd_ext} of the {len(df_q)} acceptable cases have t_oz outside the "
-                           f"draft-model validated range ({PD_VALID_RANGE[0]:g}–{PD_VALID_RANGE[1]:g} °C); "
-                           "their PD is extrapolated (see column “PD extrapolated”).")
             top = df_q[df_q['E'] >= df_q['E'].max() - 1e-3]
             st.caption(f"Highest E among the acceptable cases: {df_q['E'].max():.3f} "
                        f"({'unique' if len(top) == 1 else f'tied: {len(top)} cases within 0.001'}). ")
@@ -658,6 +663,12 @@ with col_out:
                     x0=row['ts'] - 0.5*ts_step, x1=row['ts'] + 0.5*ts_step,
                     y0=row['vs'] - 0.5*vs_step, y1=row['vs'] + 0.5*vs_step,
                     fillcolor='rgba(110,110,110,0.45)', line=dict(width=0))
+            if col == 'PD':
+                for _, row in df[df['PD_extrapolated']].iterrows():
+                    fig.add_shape(type='rect',
+                        x0=row['ts'] - 0.5*ts_step, x1=row['ts'] + 0.5*ts_step,
+                        y0=row['vs'] - 0.5*vs_step, y1=row['vs'] + 0.5*vs_step,
+                        fillcolor='rgba(110,110,110,0.45)', line=dict(width=0))
             for _, row in df_q.iterrows():
                 fig.add_shape(type='rect',
                     x0=row['ts'] - 0.45*ts_step,
@@ -694,6 +705,8 @@ with col_out:
             st.plotly_chart(make_heatmap('PD', 'Draft PD (%)',
                 'YlOrRd', dec=1, cb_title='PD'),
                 use_container_width=True, config=PLOT_CONFIG)
+            st.caption("Grey shading = PD extrapolated (t_oz outside the draft-model range "
+                       f"{PD_VALID_RANGE[0]:g}–{PD_VALID_RANGE[1]:g} °C).")
         with tab6:
             st.plotly_chart(make_heatmap('E',
                 'Air-temperature utilization E', 'Blues', dec=3),
