@@ -46,7 +46,7 @@ streamlit run app.py
 
 ## 有效范围与外推
 
-经验关联式依据 75 个 CFD 工况标定，有效范围为：送风温度 15–19 °C、送风速度 1.6–2.8 m/s、人员密度 1.28–2.4 persons/m²（5 m × 5 m × 3.6 m 房间）。输入超出该范围时，软件默认阻止计算并给出警告；勾选 "Allow extrapolation outside the validated range" 后才会计算，结果标注为外推。非正的几何尺寸、人数、送风速度和送风口面积会在求解前被拒绝。
+经验关联式依据 75 个 CFD 工况标定，有效范围为：送风温度 15–19 °C、送风速度 1.6–2.8 m/s、人员密度 1.28–2.4 persons/m²（5 m × 5 m × 3.6 m 房间）。输入超出该范围时，软件默认阻止计算并给出警告；勾选 "Allow extrapolation outside the validated range" 后才会计算，结果标注为外推。非正的几何尺寸、人数、送风速度和送风口面积，以及超出 15–24 °C 的送风温度，会在求解前被拒绝。
 
 PD 采用 Fanger 吹风感模型。四区模型只给出各区平均温度，无法预测局部风速和湍流强度，因此 U 固定为 0.3 m/s、Tu 固定为 10%，且 U 不随送风速度变化。该模型适用于局部空气温度 20–26 °C；当工作区温度 t_oz 超出此范围时，PD 被标记为外推：单工况结果中给出提示（无论工况是否合格），批量结果表中增加 "PD extrapolated" 列，Draft PD 热图中以灰色标出。
 
@@ -89,25 +89,27 @@ pytest tests/ -v
 计算核心 `thermal_model.py` 独立于 Streamlit 界面，可直接调用：
 
 ```python
-from thermal_model import ThermalModel
+from thermal_model import ThermalModel, calc_PD, pd_is_extrapolated
 
 m = ThermalModel()
 m.set_case(a=5.0, b=5.0, hr=3.6, Ap=2.56, Pt=120.0, N=32,
            ts=18.0, vs=2.0, S=0.175, hp=1.5)
 res = m.solve()
 print(res["converged"], res["toz"], res["PMV"], res["PPD"], res["E"])
+print(calc_PD(res["toz"], m.U), pd_is_extrapolated(res["toz"]))
 ```
 
 预期输出（与 `tests/test_thermal_comfort.py` 中的参考值一致）：
 
 | 量 | 值 |
 |---|---|
-| t_oz | 25.67 °C |
-| t_f | 26.07 °C |
-| t_c | 31.39 °C |
-| PMV | 0.73 |
-| PPD | 16.2 % |
-| E | 1.268 |
+| t_oz | 25.68 °C |
+| t_f | 26.08 °C |
+| t_c | 31.40 °C |
+| PMV | 0.734 |
+| PPD | 16.35 % |
+| PD | 14.97 %（t_oz 在 20–26 °C 内，未标记为外推） |
+| E | 1.266 |
 
 ## 求解器稳健性检验
 
