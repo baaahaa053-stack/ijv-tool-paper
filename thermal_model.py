@@ -25,7 +25,7 @@ PD_VALID_RANGE = (20.0, 26.0)
 
 
 def pd_is_extrapolated(toz):
-    """toz 超出 PD 模型有效范围时返回 True（PD 为外推值，未验证）"""
+    """toz 超出 PD 模型有效范围时返回 True（PD 为外推值）"""
     return not (PD_VALID_RANGE[0] - 1e-9 <= toz <= PD_VALID_RANGE[1] + 1e-9)
 
 
