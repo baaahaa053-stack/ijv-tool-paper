@@ -321,9 +321,8 @@ with col_out:
         # Pass / fail banner
         if ok and pd_ext:
             banner('warning', "✔  All comfort criteria satisfied, "
-                              f"<b>but PD is extrapolated</b> (t<sub>oz</sub> = {toz_v:.1f} °C is outside "
-                              f"the draft-model validated range {PD_VALID_RANGE[0]:g}–{PD_VALID_RANGE[1]:g} °C; "
-                              "PD is an indicative value, not validated).")
+                              f"<b>but PD is extrapolated</b> (t<sub>oz</sub> = {toz_v:.1f} °C, "
+                              f"outside the draft-model range {PD_VALID_RANGE[0]:g}–{PD_VALID_RANGE[1]:g} °C).")
         elif ok:
             banner('success', "✔  All comfort criteria satisfied: "
                               f"t<sub>oz</sub> {TOZ_LO:g}–{TOZ_HI:g} °C; PD ≤ {PD_LIM:g} %; "
