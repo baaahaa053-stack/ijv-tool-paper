@@ -20,6 +20,14 @@ CALIB_RANGE = {
 }
 _RANGE_TOL = 1e-9               # 边界浮点容差
 
+# 吹风感 PD 模型（Fanger et al. 1988）的有效温度范围 (°C)
+PD_VALID_RANGE = (20.0, 26.0)
+
+
+def pd_is_extrapolated(toz):
+    """toz 超出 PD 模型有效范围时返回 True（PD 为外推值，未验证）"""
+    return not (PD_VALID_RANGE[0] - 1e-9 <= toz <= PD_VALID_RANGE[1] + 1e-9)
+
 
 def check_validity_domain(a, b, N, ts, vs):
     """
@@ -402,6 +410,7 @@ class BatchSolver:
                 runtime = time.perf_counter() - t_case0
                 toz_v = res['toz']
                 pd_v  = calc_PD(toz_v, U) if res['converged'] else float('nan')   # 风速取 U，与 PMV 一致
+                pd_ext = pd_is_extrapolated(toz_v) if res['converged'] else False  # PD 是否外推（toz 超出 20~26 °C）
                 pmv_v = res['PMV']
 
                 ok = (res['converged']
@@ -416,9 +425,10 @@ class BatchSolver:
                 row.update(Qs=model.Qs, ACH=model.ACH,
                            converged=res['converged'], toz_qualified=ok,
                            extrapolated=extrap,
-                           PD=pd_v, PMV=pmv_v, PPD=res['PPD'], E=res['E'],
-                           res_norm=res['res_norm'], n_start=res['n_start'],   
-                           runtime_s=runtime)                          
+                           PD=pd_v, PD_extrapolated=pd_ext,
+                           PMV=pmv_v, PPD=res['PPD'], E=res['E'],
+                           res_norm=res['res_norm'], n_start=res['n_start'],
+                           runtime_s=runtime)
                 row.update({k: res[k] for k in temp_cols})
                 rows.append(row)
 
@@ -427,7 +437,7 @@ class BatchSolver:
                         # 温度统一保留 1 位小数
                         print(f"{'✓' if ok else '△'} toz={toz_v:.1f}°C  PD={pd_v:.2f}%  "
                               f"PMV={pmv_v:.2f}  E={res['E']:.3f}  [{'合格' if ok else '不合格'}]"
-                              f"{'  [外推]' if extrap else ''}")
+                              f"{'  [外推]' if extrap else ''}{'  [PD外推]' if pd_ext else ''}")
                     else:
                         print("✗ 未收敛")
             except Exception as e:
