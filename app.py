@@ -271,7 +271,7 @@ with col_in:
 
     allow_extrap = st.checkbox("Allow extrapolation outside the validated range", value=False,
                                help="Validated: supply temperature 15–19 °C, supply velocity 1.6–2.8 m/s, "
-                                    "occupant density 1.28–2.4 persons/m². Results outside this range are NOT validated.")
+                                    "occupant density 1.28–2.4 persons/m². Results outside this range are extrapolations.")
 
     run = st.button("▶  Calculate", type="primary", use_container_width=True)
 
@@ -294,7 +294,7 @@ with col_out:
                             "<br>" + bullets(dom_msgs))
             st.stop()
         if dom_msgs:
-            banner('warning', "⚠️ Extrapolation — results below are NOT validated:<br>"
+            banner('warning', "⚠️ Extrapolation — inputs outside the validated range:<br>"
                               + bullets(dom_msgs))
 
         model = ThermalModel()
@@ -579,7 +579,7 @@ with col_out:
                 st.stop()
         elif n_ext:
             banner('warning', f"⚠️ {n_ext} of {total} cases are extrapolations "
-                              f"(grey-shaded cells) — NOT validated.")
+                              f"(grey-shaded cells).")
         n_run = len(combos)
 
         st.markdown(f"<b style='color:#003399;'>Batch Screening Results — "
@@ -683,7 +683,7 @@ with col_out:
                 cb_title='t<sub>oz</sub>'),
                 use_container_width=True, config=PLOT_CONFIG)
             st.caption("Dark blue border = all criteria satisfied; "
-                       "grey shading = extrapolated (outside the validated range, not validated).")
+                       "grey shading = extrapolated (outside the validated range).")
         with tab2:
             st.plotly_chart(make_heatmap('PMV', 'PMV Index',
                 'RdBu_r', zmid=0), use_container_width=True, config=PLOT_CONFIG)
