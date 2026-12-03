@@ -11,7 +11,7 @@ import numpy as np
 import time   #  界面显示实测计算时间
 from thermal_model import (ThermalModel, BatchSolver, calc_PD,
                            check_validity_domain, CALIB_RANGE,
-                           pmv_category)
+                           pmv_category, pd_is_extrapolated, PD_VALID_RANGE)
 
 #  图片高分辨率下载：绘图工具栏的“下载图片”导出 3 倍分辨率 PNG
 PLOT_CONFIG = {'toImageButtonOptions': {'format': 'png', 'scale': 3}}
@@ -136,6 +136,7 @@ COLMAP = {'ts': 'ts (°C)', 'vs': 'vs (m/s)', 'ACH': 'ACH (h⁻¹)',
           'tf': 'tf (°C)', 'tnf': 'tnf (°C)', 'toz': 'toz (°C)',
           'tmz': 'tmz (°C)', 'te': 'te (°C)', 'tc': 'tc (°C)',
           'PMV': 'PMV', 'PPD': 'PPD (%)', 'PD': 'Draft PD (%)', 'E': 'E',
+          'PD_extrapolated': 'PD extrapolated',
           'converged': 'converged', 'qualified': 'qualified',
           'extrapolated': 'extrapolated',
           'res_norm': 'residual (W)', 'runtime_s': 'runtime (s)'}
@@ -315,9 +316,15 @@ with col_out:
         toz_v = res['toz'];  pd_v  = calc_PD(toz_v, U)
         pmv_v = res['PMV'];  ppd_v = res['PPD']
         e_v   = res['E'];    ach_v = model.ACH
+        pd_ext = pd_is_extrapolated(toz_v)          # PD 是否外推（toz 超出 PD 模型有效范围）
         ok = (TOZ_LO <= toz_v <= TOZ_HI and pd_v <= PD_LIM and abs(pmv_v) <= PMV_LIM)
         # Pass / fail banner
-        if ok:
+        if ok and pd_ext:
+            banner('warning', "✔  All comfort criteria satisfied, "
+                              f"<b>but PD is extrapolated</b> (t<sub>oz</sub> = {toz_v:.1f} °C is outside "
+                              f"the draft-model validated range {PD_VALID_RANGE[0]:g}–{PD_VALID_RANGE[1]:g} °C; "
+                              "PD is an indicative value, not validated).")
+        elif ok:
             banner('success', "✔  All comfort criteria satisfied: "
                               f"t<sub>oz</sub> {TOZ_LO:g}–{TOZ_HI:g} °C; PD ≤ {PD_LIM:g} %; "
                               f"|PMV| ≤ {PMV_LIM:g}.")
@@ -602,6 +609,7 @@ with col_out:
                          'te': res['te'], 'tc': res['tc'],
                          'PMV': pmv_v,
                          'PPD': res['PPD'], 'PD': pd_v,
+                         'PD_extrapolated': bool(res['converged'] and pd_is_extrapolated(toz_v)),
                          'E': res['E'],
                          'converged': res['converged'], 'qualified': ok,
                          'extrapolated': ext_flags[(ts_i, vs_i)],
@@ -623,11 +631,16 @@ with col_out:
                    f"non-converged: {n_fail}; max residual {df['res_norm'].max():.1e} W.")
 
         if len(df_q):
-            disp = df_q[['ts', 'vs', 'toz', 'PMV', 'PPD', 'PD', 'E', 'extrapolated']]
+            disp = df_q[['ts', 'vs', 'toz', 'PMV', 'PPD', 'PD', 'PD_extrapolated', 'E', 'extrapolated']]
             disp = disp.round({'ts': 1, 'vs': 2, 'toz': 1, 'PMV': 2, 'PPD': 1, 'PD': 1, 'E': 3})
             disp_show = disp.rename(columns=COLMAP)
             st.dataframe(disp_show, use_container_width=True, hide_index=True,
                          column_config=colcfg(disp_show))
+            n_pd_ext = int(df_q['PD_extrapolated'].sum())
+            if n_pd_ext:
+                st.caption(f"⚠ {n_pd_ext} of the {len(df_q)} acceptable cases have t_oz outside the "
+                           f"draft-model validated range ({PD_VALID_RANGE[0]:g}–{PD_VALID_RANGE[1]:g} °C); "
+                           "their PD is extrapolated (see column “PD extrapolated”).")
             top = df_q[df_q['E'] >= df_q['E'].max() - 1e-3]
             st.caption(f"Highest E among the acceptable cases: {df_q['E'].max():.3f} "
                        f"({'unique' if len(top) == 1 else f'tied: {len(top)} cases within 0.001'}). ")
