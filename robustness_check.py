@@ -1,5 +1,5 @@
 """
-Solver robustness check for the IJV Thermal Comfort Tool (reviewer comment 15).
+Solver robustness check for the IJV Thermal Comfort Tool.
 Run from the repository root:  python robustness_check.py
 Reports: convergence rate and residual norms over the validated envelope,
 first-start vs multi-start success, and sensitivity to random initial guesses.
