@@ -88,7 +88,7 @@ def test_example_values(example):
 
 
 def test_toz_minus_ts_nearly_independent_of_ts():
-    """toz - ts is almost invariant with ts at fixed vs (Fig. 4, Reviewer 4 #7)."""
+    """toz - ts is almost invariant with ts at fixed vs (Fig. 4)."""
     diffs = []
     for ts in (15.0, 17.0, 19.0):
         m = ThermalModel()
@@ -99,7 +99,7 @@ def test_toz_minus_ts_nearly_independent_of_ts():
     assert max(diffs) - min(diffs) < 0.01
 
 
-# ── Solver robustness (Reviewer comment 15) ──────────────────────────────────
+# ── Solver robustness ────────────────────────────────────────────────────────
 def test_converges_over_validated_envelope():
     """All grid cases inside the validated ranges converge with small residuals."""
     for ts, vs, N in itertools.product(np.arange(15.0, 19.01, 1.0),
