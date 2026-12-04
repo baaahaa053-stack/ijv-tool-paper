@@ -362,7 +362,7 @@ class ThermalModel:
 
 class BatchSolver:
     TOZ_MIN, TOZ_MAX = 24.0, 28.0   # 工作区温度合格范围 (°C)
-    PD_MIN,  PD_MAX  =  0.0, 20.0   # 草稿热不舒适度合格范围 (%)
+    PD_MIN,  PD_MAX  =  0.0, 20.0   # 吹风感热不舒适度合格范围 (%)
     PMV_MIN, PMV_MAX = -0.5,  0.5   # PMV 合格范围 (ASHRAE 55 / ISO 7730 Category II)
     # 以上判据与 app.py 顶部的固定判据一致（TOZ_LO/TOZ_HI、PD_LIM、PMV_LIM）。
 
