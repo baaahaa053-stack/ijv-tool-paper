@@ -559,6 +559,16 @@ with col_out:
 
     # ── Batch mode ────────────────────────────────────────────────────────────
     else:
+        # 区间输入检查：最大值不得小于最小值（否则会生成空的工况列表）
+        range_errs = []
+        if ts_max < ts_min:
+            range_errs.append("t<sub>s</sub>: Max must be ≥ Min")
+        if vs_max < vs_min:
+            range_errs.append("v<sub>s</sub>: Max must be ≥ Min")
+        if range_errs:
+            banner('error', "⛔ Invalid range — " + "; ".join(range_errs) + ".")
+            st.stop()
+
         ts_list = [round(ts_min + i*ts_step, 4)
                    for i in range(int(round((ts_max-ts_min)/ts_step))+1)]
         vs_list = [round(vs_min + i*vs_step, 4)
@@ -635,9 +645,10 @@ with col_out:
         n_pd_ext_all = int(df['PD_extrapolated'].sum())
         if n_pd_ext_all:
             st.caption(f"⚠ PD is extrapolated in {n_pd_ext_all} of {n_run} cases "
-                       f"(t_oz outside the draft-model range "
+                       f"(t<sub>oz</sub> outside the draft-model range "
                        f"{PD_VALID_RANGE[0]:g}–{PD_VALID_RANGE[1]:g} °C); "
-                       "see column “PD extrapolated” and the grey cells in the Draft PD heatmap.")
+                       "see column “PD extrapolated” and the grey cells in the Draft PD heatmap.",
+                       unsafe_allow_html=True)
 
         if len(df_q):
             disp = df_q[['ts', 'vs', 'toz', 'PMV', 'PPD', 'PD', 'PD_extrapolated', 'E', 'extrapolated']]
@@ -658,17 +669,16 @@ with col_out:
                 y=pivot.index.tolist(), colorscale=colorscale,
                 text=txt, texttemplate="%{text}",
                 colorbar=dict(title=cb_title or col), **kw))
-            for _, row in df[df['extrapolated']].iterrows():
+            # 灰色遮罩：每个格子最多画一层，避免“超出有效范围”与“PD 外推”叠加成更深的灰
+            if col == 'PD':
+                shade = df[df['extrapolated'] | df['PD_extrapolated']]
+            else:
+                shade = df[df['extrapolated']]
+            for _, row in shade.iterrows():
                 fig.add_shape(type='rect',
                     x0=row['ts'] - 0.5*ts_step, x1=row['ts'] + 0.5*ts_step,
                     y0=row['vs'] - 0.5*vs_step, y1=row['vs'] + 0.5*vs_step,
                     fillcolor='rgba(110,110,110,0.45)', line=dict(width=0))
-            if col == 'PD':
-                for _, row in df[df['PD_extrapolated']].iterrows():
-                    fig.add_shape(type='rect',
-                        x0=row['ts'] - 0.5*ts_step, x1=row['ts'] + 0.5*ts_step,
-                        y0=row['vs'] - 0.5*vs_step, y1=row['vs'] + 0.5*vs_step,
-                        fillcolor='rgba(110,110,110,0.45)', line=dict(width=0))
             for _, row in df_q.iterrows():
                 fig.add_shape(type='rect',
                     x0=row['ts'] - 0.45*ts_step,
@@ -705,8 +715,11 @@ with col_out:
             st.plotly_chart(make_heatmap('PD', 'Draft PD (%)',
                 'YlOrRd', dec=1, cb_title='PD'),
                 use_container_width=True, config=PLOT_CONFIG)
-            st.caption("Grey shading = PD extrapolated (t_oz outside the draft-model range "
-                       f"{PD_VALID_RANGE[0]:g}–{PD_VALID_RANGE[1]:g} °C).")
+            st.caption("Grey shading = extrapolated: inputs outside the validated range, and/or "
+                       "PD extrapolated (t<sub>oz</sub> outside the draft-model range "
+                       f"{PD_VALID_RANGE[0]:g}–{PD_VALID_RANGE[1]:g} °C). "
+                       "See the “extrapolated” and “PD extrapolated” columns in the Data Table.",
+                       unsafe_allow_html=True)
         with tab6:
             st.plotly_chart(make_heatmap('E',
                 'Air-temperature utilization E', 'Blues', dec=3),
